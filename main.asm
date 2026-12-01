@@ -21,6 +21,21 @@ WaitVBlank:
     ld bc, TilesEnd - Tiles
     call MemCopy
 
+    ld hl, $9800
+    ld bc, 1024
+    ld a, 0
+.clear_bg:
+    ld [hli], a
+    dec bc
+    ld a, b
+    or a, c
+    jr nz, .clear_bg
+
+    ld de, DigitsTiles
+    ld hl, $9010
+    ld bc, DigitsTilesEnd - DigitsTiles
+    call MemCopy
+
     ; Copy Paddle01 tile
     ld de, Paddle01
     ld hl, $8000
@@ -142,7 +157,10 @@ CleanOam:
     ld [rOBP0], a
 
     ; Turn on LCD
-    ld a, LCDC_ON | LCDC_OBJ_ON
+    xor a
+    ld [rSCX], a
+    ld [rSCY], a
+    ld a, LCDC_ON | LCDC_OBJ_ON | LCDC_BG_ON
     ld [rLCDC], a
 
     ; Initialize global variables
@@ -164,6 +182,9 @@ WaitVBlank2:
     ld a, [rLY]
     cp 144
     jp c, WaitVBlank2
+
+    ; Update Score
+    call UpdateScore
 
     ; Check current keys
     call UpdateKeys
@@ -465,14 +486,7 @@ Check_Collision:
     ret
 
 Tiles:
-    dw `00000000
-    dw `00030000
-    dw `00030000
-    dw `00030000
-    dw `00030000
-    dw `00030000
-    dw `00030000
-    dw `00000000
+    ds 16, 0
 TilesEnd:
 
 Paddle01:
@@ -552,6 +566,117 @@ Ball:
     dw `00033000
 BallEnd:
 
+DigitsTiles:
+    ; 0
+    dw `01111110
+    dw `01100110
+    dw `01100110
+    dw `01100110
+    dw `01100110
+    dw `01100110
+    dw `01111110
+    dw `00000000
+    ; 1
+    dw `00011000
+    dw `00111000
+    dw `00011000
+    dw `00011000
+    dw `00011000
+    dw `00011000
+    dw `01111110
+    dw `00000000
+    ; 2
+    dw `01111110
+    dw `01100110
+    dw `00000110
+    dw `00111100
+    dw `01100000
+    dw `01100000
+    dw `01111110
+    dw `00000000
+    ; 3
+    dw `01111110
+    dw `00000110
+    dw `00000110
+    dw `00111100
+    dw `00000110
+    dw `00000110
+    dw `01111110
+    dw `00000000
+    ; 4
+    dw `01100110
+    dw `01100110
+    dw `01100110
+    dw `01111110
+    dw `00000110
+    dw `00000110
+    dw `00000110
+    dw `00000000
+    ; 5
+    dw `01111110
+    dw `01100000
+    dw `01100000
+    dw `01111110
+    dw `00000110
+    dw `00000110
+    dw `01111110
+    dw `00000000
+    ; 6
+    dw `01111110
+    dw `01100000
+    dw `01111110
+    dw `01100110
+    dw `01100110
+    dw `01100110
+    dw `01111110
+    dw `00000000
+    ; 7
+    dw `01111110
+    dw `01100110
+    dw `00000110
+    dw `00001100
+    dw `00011000
+    dw `00011000
+    dw `00011000
+    dw `00000000
+    ; 8
+    dw `01111110
+    dw `01100110
+    dw `01100110
+    dw `01111110
+    dw `01100110
+    dw `01100110
+    dw `01111110
+    dw `00000000
+    ; 9
+    dw `01111110
+    dw `01100110
+    dw `01100110
+    dw `01111110
+    dw `00000110
+    dw `00000110
+    dw `01111110
+    dw `00000000
+DigitsTilesEnd:
+
+UpdateScore:
+    ld a, [wPointsCounterBot]
+    cp 10
+    jr c, .bot_ok
+    ld a, 9
+.bot_ok:
+    inc a
+    ld [$9802], a
+
+    ; Player points
+    ld a, [wPointsCounterPlayer]
+    cp 10
+    jr c, .player_ok
+    ld a, 9
+.player_ok:
+    inc a
+    ld [$9811], a
+    ret
 
 ; @para de: Source
 ; @para hl: Destination

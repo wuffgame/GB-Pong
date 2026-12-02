@@ -170,10 +170,11 @@ CleanOam:
     ld [wPointsCounterBot], a
     ld [wCurKeys], a
     ld [wNewKeys], a
-    ld [wAISlowMask], a
     ld a, 4
     ld [wBallDirection], a
-    ld a, 90
+    ld a, 1
+    ld [wAISlowMask], a
+    ld a, 60
     ld [wAIReactX], a
 
 Main:
@@ -426,9 +427,6 @@ Check_Collision:
     cp 11
     jr c, .right_wall
 
-    ld a, 20
-    ld [STARTOF(OAM) + 25], a
-
     ld a, [STARTOF(OAM) + 24]
     add a, 4
     ld h, a
@@ -452,14 +450,20 @@ Check_Collision:
     jr .right_wall
 
 .left_hit_top:
+    ld a, 20
+    ld [STARTOF(OAM) + 25], a
     ld a, 3
     ld [wBallDirection], a
     ret
 .left_hit_middle:
+    ld a, 20
+    ld [STARTOF(OAM) + 25], a
     ld a, 4
     ld [wBallDirection], a
     ret
 .left_hit_bottom:
+    ld a, 20
+    ld [STARTOF(OAM) + 25], a
     ld a, 5
     ld [wBallDirection], a
     ret

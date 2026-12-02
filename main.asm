@@ -590,22 +590,39 @@ DigitsTiles:
 DigitsTilesEnd:
 
 UpdateScore:
+    ; Bot
     ld a, [wPointsCounterBot]
-    cp 10
-    jr c, .bot_ok
-    ld a, 9
-.bot_ok:
-    inc a
-    ld [$9802], a
+    ld hl, $9800 + 32 * 2 + 7
+    call DrawNumber
 
-    ; Player points
+    ; Player
     ld a, [wPointsCounterPlayer]
+    ld hl, $9800 + 32 * 2 + 11
+    call DrawNumber
+    ret
+
+; @param a: number to show
+; @param hl: addres in titlemap for tens digits
+DrawNumber:
+    cp 100
+    jr c, .under_100
+    ld a, 99
+.under_100:
+    ld b, 0
+.tens_loop:
     cp 10
-    jr c, .player_ok
-    ld a, 9
-.player_ok:
+    jr c, .done
+    sub 10
+    inc b
+    jr .tens_loop
+.done:
     inc a
-    ld [$9811], a
+    ld c, a
+    ld a, b
+    inc a
+    ld [hli], a
+    ld a, c
+    ld [hl], a
     ret
 
 ; @para de: Source

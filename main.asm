@@ -170,8 +170,11 @@ CleanOam:
     ld [wPointsCounterBot], a
     ld [wCurKeys], a
     ld [wNewKeys], a
+    ld [wAISlowMask], a
     ld a, 4
     ld [wBallDirection], a
+    ld a, 90
+    ld [wAIReactX], a
 
 Main:
     ; Wait until it's not VBlank
@@ -188,6 +191,9 @@ WaitVBlank2:
 
     ; Check current keys
     call UpdateKeys
+
+    ; Bot move
+    call UpdateBotAI
 
 CheckUp:
     ld a, [wCurKeys]
@@ -485,6 +491,50 @@ Check_Collision:
 .no_collision:
     ret
 
+UpdateBotAI:
+    ld a, [wFrameCounter]
+    inc a
+    ld [wFrameCounter], a
+    ld b, a
+    ld a, [wAISlowMask]
+    and a, b
+    ret nz
+
+    ld a, [wAIReactX]
+    ld b, a
+    ld a, [STARTOF(OAM) + 25]
+    cp b
+    ret nc
+
+    ld a, [STARTOF(OAM) + 24]
+    ld b, a
+    ld a, [STARTOF(OAM) + 16]
+    cp b
+    ret z
+    jr c, .move_down
+.move_up:
+    ld a, [STARTOF(OAM) + 12]
+    cp 16
+    ret z
+    ld hl, STARTOF(OAM) + 12
+    dec [hl]
+    ld hl, STARTOF(OAM) + 16
+    dec [hl]
+    ld hl, STARTOF(OAM) + 20
+    dec [hl]
+    ret
+.move_down:
+    ld a, [STARTOF(OAM) + 20]
+    cp 152
+    ret nc
+    ld hl, STARTOF(OAM) + 12
+    inc [hl]
+    ld hl, STARTOF(OAM) + 16
+    inc [hl]
+    ld hl, STARTOF(OAM) + 20
+    inc [hl]
+    ret
+
 Tiles:
     ds 16, 0
 TilesEnd:
@@ -644,6 +694,9 @@ wFrameCounter: db
 wBallDirection: db
 wPointsCounterPlayer: db
 wPointsCounterBot: db
+wAISlowMask: db
+wAIReactX: db
+wDifficulty: db
 
 SECTION "Input Variables", WRAM0
 wCurKeys: db

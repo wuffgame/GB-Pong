@@ -31,9 +31,16 @@ WaitVBlank:
     or a, c
     jr nz, .clear_bg
 
+    ; Copy Digits
     ld de, DigitsTiles
     ld hl, $9010
     ld bc, DigitsTilesEnd - DigitsTiles
+    call MemCopy
+
+    ; Copy letters
+    ld de, LettersTiles
+    ld hl,$90B0
+    ld bc, LetterTitlesEnd - LettersTiles
     call MemCopy
 
     ; Copy Paddle01 tile

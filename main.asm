@@ -643,6 +643,44 @@ DigitsTiles:
     db $7E,$00, $66,$00, $66,$00, $7E,$00, $06,$00, $06,$00, $7E,$00, $00,$00
 DigitsTilesEnd:
 
+DEF T_G EQU 11
+DEF T_B EQU 12
+DEF T_P EQU 13
+DEF T_O EQU 14
+DEF T_N EQU 15
+DEF T_S EQU 16
+DEF T_T EQU 17
+DEF T_A EQU 18
+DEF T_R EQU 19
+DEF T_E EQU 20
+DEF T_X EQU 21
+DEF T_I EQU 22
+DEF T_CURSOR EQU 23
+
+MACRO Glyph
+    db \1,0, \2,0, \3,0, \4,0, \5,0, \6,0, \7,0, \8,0
+ENDM
+
+LettersTiles:
+    Glyph $3C,$66,$60,$6E,$66,$66,$3E,$00 ; G
+    Glyph $7C,$66,$66,$7C,$66,$66,$7C,$00 ; B
+    Glyph $7C,$66,$66,$7C,$60,$60,$60,$00 ; P
+    Glyph $3C,$66,$66,$66,$66,$66,$3C,$00 ; O
+    Glyph $66,$76,$7E,$7E,$6E,$66,$66,$00 ; N
+    Glyph $3E,$60,$60,$3C,$06,$06,$7C,$00 ; S
+    Glyph $7E,$18,$18,$18,$18,$18,$18,$00 ; T
+    Glyph $3C,$66,$66,$7E,$66,$66,$66,$00 ; A
+    Glyph $7C,$66,$66,$7E,$6C,$66,$66,$00 ; R
+    Glyph $7E,$60,$60,$7C,$60,$60,$7E,$00 ; E
+    Glyph $66,$66,$3C,$18,$3C,$66,$66,$00 ; X
+    Glyph $7E,$18,$18,$18,$18,$18,$7E,$00 ; I
+    Glyph $60,$30,$18,$0C,$18,$30,$60,$00 ; cursor
+LetterTitlesEnd:
+
+TitleText: db T_G, T_B, T_P, T_O, T_N, T_G, $FF
+StartText: db T_S, T_T, T_A, T_R, T_T, $FF
+ExitText: db T_E, T_X, T_I, T_T, $FF
+
 UpdateScore:
     ; Bot
     ld a, [wPointsCounterBot]

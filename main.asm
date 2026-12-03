@@ -179,10 +179,103 @@ CleanOam:
     ld [wNewKeys], a
     ld a, 4
     ld [wBallDirection], a
-    ld a, 1
-    ld [wAISlowMask], a
     ld a, 60
     ld [wAIReactX], a
+    ld a, 1
+    ld [wAISlowMask], a
+    
+DEF CURSOR_START EQU $9800 + 32 * 9 + 6
+DEF CURSOR_EXIT EQU $9800 + 32 * 11 + 6
+
+MainMenu:
+    xor a
+    ld [wMenuSel], a
+
+    ; Turn off LCD
+.wait_vb:
+    ld a, [rLY]
+    cp 144
+    jr c, .wait_vb
+    xor a
+    ld [rLCDC], a
+
+    call ClearBG
+
+    ld hl, $9800 + 32 * 4 + 7
+    ld de, TitleText
+    call DrawText
+    ld hl, $9800 + 32 * 9 + 8
+    ld de, PlayText
+    call DrawText
+    ld hl, $9800 + 32 * 11 + 8
+    ld de, ExitText
+    call DrawText
+    ld hl, $9800 + 32 * 16 + 1
+    ld de, CreditText
+    call DrawText
+
+    ld a, LCDC_ON | LCDC_BG_ON
+    ld [rLCDC], a
+
+.loop:
+.not_vb:
+    ld a, [rLY]
+    cp 144
+    jr nc, .not_vb
+.vb:
+    ld a, [rLY]
+    cp 144
+    jr c, .vb
+
+    call UpdateKeys
+
+    ld a, [wNewKeys]
+    and a, PAD_UP | PAD_DOWN
+    jr z, .draw_cursor
+    ld a, [wMenuSel]
+    xor 1
+    ld [wMenuSel], a
+
+.draw_cursor:
+    ld a, [wMenuSel]
+    or a
+    jr nz, .cursor_exit
+    ld a, T_CURSOR
+    ld [CURSOR_START], a
+    xor a
+    ld [CURSOR_EXIT], a
+    jr .confirm
+.cursor_exit:
+    xor a
+    ld [CURSOR_START], a
+    ld a, T_CURSOR
+    ld [CURSOR_EXIT], a
+
+.confirm:
+    ld a, [wNewKeys]
+    and a, PAD_START | PAD_A
+    jr z, .loop
+
+    ld a, [wMenuSel]
+    or a
+    jr nz, .exit
+
+    ; Game start
+    xor a
+    ld [rLCDC], a
+    call ClearBG
+    ld a, LCDC_ON | LCDC_OBJ_ON | LCDC_BG_ON
+    ld [rLCDC], a
+    jp Main
+
+.exit:
+    xor a
+    ld [rLCDC], a
+    di
+.halt_forever:
+    halt
+    nop
+    jr .halt_forever
 
 Main:
     ; Wait until it's not VBlank
@@ -662,7 +755,13 @@ DEF T_R EQU 19
 DEF T_E EQU 20
 DEF T_X EQU 21
 DEF T_I EQU 22
-DEF T_CURSOR EQU 23
+DEF T_Y EQU 23
+DEF T_W EQU 24
+DEF T_U EQU 25
+DEF T_F EQU 26
+DEF T_SPACE EQU 0
+DEF T_CURSOR EQU 27
+DEF T_L EQU 28
 
 MACRO Glyph
     db \1,0, \2,0, \3,0, \4,0, \5,0, \6,0, \7,0, \8,0
@@ -681,12 +780,18 @@ LettersTiles:
     Glyph $7E,$60,$60,$7C,$60,$60,$7E,$00 ; E
     Glyph $66,$66,$3C,$18,$3C,$66,$66,$00 ; X
     Glyph $7E,$18,$18,$18,$18,$18,$7E,$00 ; I
+    Glyph $66,$66,$3C,$18,$18,$18,$18,$00 ; Y
+    Glyph $63,$63,$63,$6B,$7F,$77,$63,$00 ; W
+    Glyph $66,$66,$66,$66,$66,$66,$3C,$00 ; U
+    Glyph $7E,$60,$60,$6C,$60,$60,$60,$00 ; F
     Glyph $60,$30,$18,$0C,$18,$30,$60,$00 ; cursor
+    Glyph $60,$60,$60,$60,$60,$60,$7E,$00 ; L
 LetterTitlesEnd:
 
 TitleText: db T_G, T_B, T_P, T_O, T_N, T_G, $FF
-StartText: db T_S, T_T, T_A, T_R, T_T, $FF
+PlayText: db T_P, T_L, T_A, T_Y, $FF
 ExitText: db T_E, T_X, T_I, T_T, $FF
+CreditText: db T_B, T_Y, T_SPACE, T_W, T_U, T_F, T_F, $FF
 
 UpdateScore:
     ; Bot
@@ -699,6 +804,28 @@ UpdateScore:
     ld hl, $9800 + 32 * 2 + 11
     call DrawNumber
     ret
+
+ClearBG:
+    ld hl, $9800
+    ld bc, 1024
+.loop:
+    xor a
+    ld [hli], a
+    dec bc
+    ld a, b
+    or a, c
+    jr nz, .loop
+    ret
+
+; @param hl: addres in tilemap
+; @param de: text
+DrawText:
+    ld a, [de]
+    cp $FF
+    ret z
+    ld [hli], a
+    inc de
+    jr DrawText
 
 ; @param a: number to show
 ; @param hl: addres in titlemap for tens digits
@@ -746,6 +873,7 @@ wPointsCounterBot: db
 wAISlowMask: db
 wAIReactX: db
 wDifficulty: db
+wMenuSel: db
 
 SECTION "Input Variables", WRAM0
 wCurKeys: db

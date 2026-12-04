@@ -871,6 +871,139 @@ ClearBG:
     jr nz, .loop
     ret
 
+InitSound:
+    ld a, $80
+    ldh [rNR52], a ; sound on
+    ld a, $FF
+    ldh [rNR51], a ; both speakers
+    ld a, $77
+    ldh [rNR50], a ; max volume
+
+    ; channel 3
+    xor a
+    ldh [rNR30], a
+    ld hl, $FF30
+    ld de, WaveData ; I'll add WaveData after I write helper func
+    ld b, 16
+.wave:
+    ld a, [de]
+    ld [hli], a
+    inc de
+    dec b
+    jr nz, .wave
+    ld a, $80
+    ldh [rNR30], a
+
+    ; channel 2
+    ld a, $40
+    ldh [rNR21], a
+    ld a, $81
+    ldh [rNR22], a
+
+    xor a
+    ld [wMusicPos], a
+    ld [wMusicTimer], a
+    ret
+
+UpdateMusic:
+    ld a, [wMusicTimer]
+    or a
+    jr z, .next_step
+    dec a
+    ld [wMusicTimer], a
+    ret
+
+.next_step:
+    ld a, MUSIC_STEP_FRAMES - 1
+    ld [wMusicTimer], a
+    ld a, [wMusicPos]
+    ld e, a
+    ld d, 0
+
+    ; channel 2
+    ld hl, MelodyPattern ; I'll add MelodyPattern after I write helper func
+    add hl, de
+    ld a, [hl]
+    cp N_REST
+    jr z, .bass
+    call NoteToFreq
+    ld a, l
+    ldh [rNR23], a
+    ld a, h
+    or a, $80
+    ldh [rNR24], a
+.bass:
+    ld hl, BassPattern ; I'll add BassPattern after I write helper func
+    add hl, de
+    ld a, [hl]
+    cp N_REST
+    jr nz, .bass_note
+    xor a
+    ldh [rNR32], a
+    jr .advance
+.bass_note:
+    call NoteToFreq
+    ld a, $20
+    ldh [rNR32], a
+    ld a, l
+    ldh [rNR33], a
+    ld a, h
+    or a, $80
+    ldh [rNR34], a
+.advance:
+    ld a, e
+    inc a
+    cp MUSIC_LENGTH
+    jr c, .store
+    xor a
+.store:
+    ld [wMusicPos], a
+    ret
+
+; @param a: nute numbers
+; @ret: value of freq register
+NoteToFreq:
+    add a, a
+    ld c, a
+    ld b, 0
+    ld hl, NoteFreqs ; I'll add NoteFreqs after I write helper func
+    add hl, bc
+    ld a, [hli]
+    ld b, a
+    ld h, [hl]
+    ld l, b
+    ret
+
+; @param a: number of SFX
+PlaySfx:
+    ld c, a
+    add a, a
+    add a, a
+    add a, c
+    ld c, a
+    ld b, 0
+    ld hl, SfxTable ; I'll add SfxTable after I write helper func
+    add hl, bc
+    ld a, [hli]
+    ldh [rNR10], a
+    ld a, [hli]
+    ldh [rNR11], a
+    ld a, [hli]
+    ldh [rNR12], a
+    ld a, [hli]
+    ldh [rNR13], a
+    ld a, [hl]
+    ldh [rNR14], a
+    ret
+
+SfxPaddle:
+    ld a, SFX_PADDLE
+    jp PlaySfx
+
+SfxWall:
+    ld a, SFX_WALL
+    jp PlaySfx
+
 ; @param hl: addres in tilemap
 ; @param de: text
 DrawText:

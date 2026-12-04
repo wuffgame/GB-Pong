@@ -509,15 +509,18 @@ Check_Collision:
 .hit_top:    
     ld a, 0
     ld [wBallDirection], a
+    call RollAim
     ret
 
 .hit_middle:
     ld a, 1
     ld [wBallDirection], a
+    call RollAim
     ret
 .hit_bottom:
     ld a, 2
     ld [wBallDirection], a
+    call RollAim
     ret
 
 .left_paddle:
@@ -590,6 +593,7 @@ Check_Collision:
     ld [STARTOF(OAM) + 25], a
     ld a, 4
     ld [wBallDirection], a
+    call RollAim
     ret
 
 .no_collision:
@@ -612,10 +616,26 @@ UpdateBotAI:
 
     ld a, [STARTOF(OAM) + 24]
     ld b, a
-    ld a, [STARTOF(OAM) + 16]
+    ld a, [wBotAim]
+    or a
+    jr nz, .aim_bottom
+    ld a, b
+    add a, 2
+    ld b, a
+    jr .have_target
+.aim_bottom:
+    ld a, b
+    sub a, 17
+    jr nc, .no_underflow
+    xor a
+.no_underflow:
+    ld b, a
+.have_target:
+    ld a, [STARTOF(OAM) + 12]
     cp b
     ret z
     jr c, .move_down
+
 .move_up:
     ld a, [STARTOF(OAM) + 12]
     cp 16
@@ -637,6 +657,15 @@ UpdateBotAI:
     inc [hl]
     ld hl, STARTOF(OAM) + 20
     inc [hl]
+    ret
+
+RollAim:
+    ldh a, [rDIV]
+    ld b, a
+    ld a, [wFrameCounter]
+    xor a, b
+    and a, 1
+    ld [wBotAim], a
     ret
 
 Tiles:
@@ -874,6 +903,7 @@ wAISlowMask: db
 wAIReactX: db
 wDifficulty: db
 wMenuSel: db
+wBotAim: db
 
 SECTION "Input Variables", WRAM0
 wCurKeys: db

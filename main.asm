@@ -847,6 +847,33 @@ PlayText: db T_P, T_L, T_A, T_Y, $FF
 ExitText: db T_E, T_X, T_I, T_T, $FF
 CreditText: db T_B, T_Y, T_SPACE, T_W, T_U, T_F, T_F, $FF
 
+NoteFreqs:
+    dw $060B, $0642, $0672, $0689, $06B2, $06D6, $06F7 ; C4 B4
+    dw $0706, $0721, $0739, $0744, $0759, $076B ; C5 A5
+
+WaveData:
+    db $01,$23,$45,$67,$89,$AB,$CD,$EF,$FE,$DC,$BA,$98,$76,$54,$32,$10
+
+; NR10, NR11, NR12, NR13, NR14
+SfxTable:
+    db $00, $80, $A1, $6B, $87 ; move in menu (A5)
+    db $00, $80, $C2, $83, $87 ; accept in menu (C6)
+    db $00, $80, $A1, $39, $87 ; bounce from paddle (E5)
+    db $00, $40, $91, $B2, $86 ; bounce from wall (G4)
+    db $1B, $80, $C2, $D6, $86 ; point
+
+MelodyPattern:
+    db N_C5, N_E5, N_G5, N_E5, N_C5, N_E5, N_G5, N_REST ; C
+    db N_B4, N_D5, N_G5, N_D5, N_B4, N_D5, N_G5, N_REST ; G
+    db N_A4, N_C5, N_E5, N_C5, N_A4, N_C5, N_E5, N_REST ; Am
+    db N_A4, N_C5, N_F5, N_C5, N_A4, N_C5, N_F5, N_REST ; F
+
+BassPattern:
+    db N_C4, N_REST, N_C4, N_REST, N_C4, N_REST, N_C4, N_REST
+    db N_G4, N_REST, N_G4, N_REST, N_G4, N_REST, N_G4, N_REST
+    db N_A4, N_REST, N_A4, N_REST, N_A4, N_REST, N_A4, N_REST
+    db N_F4, N_REST, N_F4, N_REST, N_F4, N_REST, N_F4, N_REST
+
 UpdateScore:
     ; Bot
     ld a, [wPointsCounterBot]
@@ -883,7 +910,7 @@ InitSound:
     xor a
     ldh [rNR30], a
     ld hl, $FF30
-    ld de, WaveData ; I'll add WaveData after I write helper func
+    ld de, WaveData
     ld b, 16
 .wave:
     ld a, [de]
@@ -921,7 +948,7 @@ UpdateMusic:
     ld d, 0
 
     ; channel 2
-    ld hl, MelodyPattern ; I'll add MelodyPattern after I write helper func
+    ld hl, MelodyPattern
     add hl, de
     ld a, [hl]
     cp N_REST
@@ -933,7 +960,7 @@ UpdateMusic:
     or a, $80
     ldh [rNR24], a
 .bass:
-    ld hl, BassPattern ; I'll add BassPattern after I write helper func
+    ld hl, BassPattern
     add hl, de
     ld a, [hl]
     cp N_REST
@@ -966,7 +993,7 @@ NoteToFreq:
     add a, a
     ld c, a
     ld b, 0
-    ld hl, NoteFreqs ; I'll add NoteFreqs after I write helper func
+    ld hl, NoteFreqs
     add hl, bc
     ld a, [hli]
     ld b, a
@@ -982,7 +1009,7 @@ PlaySfx:
     add a, c
     ld c, a
     ld b, 0
-    ld hl, SfxTable ; I'll add SfxTable after I write helper func
+    ld hl, SfxTable
     add hl, bc
     ld a, [hli]
     ldh [rNR10], a
@@ -1062,6 +1089,8 @@ wAIReactX: db
 wDifficulty: db
 wMenuSel: db
 wBotAim: db
+wMusicPos: db
+wMusicTimer: db
 
 SECTION "Input Variables", WRAM0
 wCurKeys: db

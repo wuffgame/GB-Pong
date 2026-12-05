@@ -208,6 +208,8 @@ CleanOam:
     ld [wAIReactX], a
     ld a, 1
     ld [wAISlowMask], a
+
+    call InitSound
     
 DEF CURSOR_START EQU $9800 + 32 * 9 + 6
 DEF CURSOR_EXIT EQU $9800 + 32 * 11 + 6
@@ -252,6 +254,7 @@ MainMenu:
     cp 144
     jr c, .vb
 
+    call UpdateMusic
     call UpdateKeys
 
     ld a, [wNewKeys]
@@ -260,6 +263,8 @@ MainMenu:
     ld a, [wMenuSel]
     xor 1
     ld [wMenuSel], a
+    ld a, SFX_MENU_MOVE
+    call PlaySfx
 
 .draw_cursor:
     ld a, [wMenuSel]
@@ -286,6 +291,8 @@ MainMenu:
     jr nz, .exit
 
     ; Game start
+    ld a, SFX_MENU_SELECT
+    call PlaySfx
     xor a
     ld [rLCDC], a
     call ClearBG
@@ -296,6 +303,7 @@ MainMenu:
 .exit:
     xor a
     ld [rLCDC], a
+    ldh [rNR52], a
     di
 .halt_forever:
     halt
@@ -311,6 +319,8 @@ WaitVBlank2:
     ld a, [rLY]
     cp 144
     jp c, WaitVBlank2
+
+    call UpdateMusic
 
     ; Update Score
     call UpdateScore
@@ -475,6 +485,7 @@ Check_Collision:
     ld a, [STARTOF(OAM) + 24]
     cp 16
     jr nz, .lower_wall
+    call SfxWall
     ld a, [wBallDirection]
     cp 0 ; 5
     jr nz, .up_two
@@ -490,6 +501,7 @@ Check_Collision:
     ld a, [STARTOF(OAM) + 24]
     cp 152
     jr nz, .right_paddle
+    call SfxWall
     ld a, [wBallDirection]
     cp 5
     jr nz, .down_two
@@ -535,18 +547,18 @@ Check_Collision:
     ld a, 0
     ld [wBallDirection], a
     call RollAim
-    ret
+    jp SfxPaddle
 
 .hit_middle:
     ld a, 1
     ld [wBallDirection], a
     call RollAim
-    ret
+    jp SfxPaddle
 .hit_bottom:
     ld a, 2
     ld [wBallDirection], a
     call RollAim
-    ret
+    jp SfxPaddle
 
 .left_paddle:
     ld a, [STARTOF(OAM) + 25]
@@ -582,19 +594,19 @@ Check_Collision:
     ld [STARTOF(OAM) + 25], a
     ld a, 3
     ld [wBallDirection], a
-    ret
+    jp SfxPaddle
 .left_hit_middle:
     ld a, 20
     ld [STARTOF(OAM) + 25], a
     ld a, 4
     ld [wBallDirection], a
-    ret
+    jp SfxPaddle
 .left_hit_bottom:
     ld a, 20
     ld [STARTOF(OAM) + 25], a
     ld a, 5
     ld [wBallDirection], a
-    ret
+    jp SfxPaddle
 
 .right_wall:
     ld a, [STARTOF(OAM) + 25]
@@ -612,6 +624,8 @@ Check_Collision:
     inc a
     ld [wPointsCounterPlayer], a
 .reset_ball:
+    ld a, SFX_SCORE
+    call PlaySfx
     ld a, 72 + 16
     ld [STARTOF(OAM) + 24], a
     ld a, 80 + 8 - 4
